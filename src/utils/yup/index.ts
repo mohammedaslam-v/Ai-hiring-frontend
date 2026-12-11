@@ -3,7 +3,6 @@
 // Export all validation schemas
 export {
   candidateApplicationValidation,
-  adminLoginValidation,
   candidateLoginValidation,
   adminSignupValidation,
   profileUpdateValidation,
@@ -12,7 +11,6 @@ export {
 // Export all initial values
 export {
   candidateApplicationInitialValues,
-  adminLoginInitialValues,
   candidateLoginInitialValues,
   adminSignupInitialValues,
   profileUpdateInitialValues,

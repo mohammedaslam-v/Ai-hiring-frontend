@@ -6,6 +6,7 @@ import AuthService from '@/services/auth.service';
 import { User } from '@/types/auth';
 import { AuthContextType } from '@/types/auth';
 import { AuthProviderProps } from '@/types/auth';
+import { AdminRole } from '@/types/auth';
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -42,6 +43,20 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setLoading(false);
       return { success: false, error: 'Login failed. Please try again.' };
     }
+  };
+
+  // Start a session from a token the backend already issued (WhatsApp OTP login,
+  // forgot password). Stores it the same way adminLogin does, so the axios
+  // instance, /verify on reload and signOut all work unchanged.
+  const startSession = (token: string, admin: { email: string; role: AdminRole }): void => {
+    localStorage.setItem('adminToken', token);
+    const adminUser: User = {
+      id: `admin-${Date.now()}`,
+      email: admin.email,
+      role: admin.role,
+      name: admin.email.split('@')[0] || 'Admin User'
+    };
+    setUser(adminUser);
   };
 
   const signUp = async (email: string, password: string, role: string): Promise<{ success: boolean; error?: string }> => {
@@ -109,6 +124,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     user,
     loading,
     signIn,
+    startSession,
     signOut,
     signUp,
     hasRole

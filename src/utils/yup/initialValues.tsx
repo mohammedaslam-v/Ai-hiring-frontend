@@ -12,10 +12,7 @@ export const candidateApplicationInitialValues = {
   timeSlots: [],
 };
 
-export const adminLoginInitialValues = {
-  email: '',
-  password: '',
-};
+// Admin login starting values live in src/admin-auth/admin-auth.validation.ts
 
 export const candidateLoginInitialValues = {
   phone: '',
@@ -39,7 +36,6 @@ export const profileUpdateInitialValues = {
 // Consolidated initial values object
 export const INITIAL_VALUES = {
   CANDIDATE_APPLICATION: candidateApplicationInitialValues,
-  ADMIN_LOGIN: adminLoginInitialValues,
   CANDIDATE_LOGIN: candidateLoginInitialValues,
   ADMIN_SIGNUP: adminSignupInitialValues,
   PROFILE_UPDATE: profileUpdateInitialValues,

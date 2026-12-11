@@ -67,16 +67,7 @@ export const candidateApplicationValidation = Yup.object().shape({
     .required(VALIDATION_ERROR_MESSAGES.TIME_SLOTS.REQUIRED),
 });
 
-// Admin Login Validation Schema
-export const adminLoginValidation = Yup.object().shape({
-  email: Yup.string()
-    .required(VALIDATION_ERROR_MESSAGES.EMAIL.REQUIRED)
-    .email(VALIDATION_ERROR_MESSAGES.EMAIL.INVALID)
-    .matches(/^[a-zA-Z0-9._%+-]+@(bambinos\.live|gmail\.com|yahoo\.com)$/,
-      'Email must be from bambinos.live, gmail.com or yahoo.com domain'),
-  password: Yup.string()
-    .required(VALIDATION_ERROR_MESSAGES.PASSWORD.REQUIRED),
-});
+// Admin login rules live in src/admin-auth/admin-auth.validation.ts
 
 // Admin Signup Validation Schema
 export const adminSignupValidation = Yup.object().shape({
