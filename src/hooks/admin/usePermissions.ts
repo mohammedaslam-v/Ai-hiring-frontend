@@ -6,6 +6,8 @@ import { useAuth } from '@/contexts/AuthContext';
 // button - the backend list is what actually enforces it. Keep both in sync.
 const CANDIDATE_EDIT_ADMIN_EMAILS = [
   'monika@bambinos.live',
+  // Monika's sign-in email in ai_hiring_admin_users (backend migrations/add_admin_users.sql)
+  'monikamittal0926@gmail.com',
   'sabreena@bambinos.live',
   'mohammedaslam9856@gmail.com',
 ];

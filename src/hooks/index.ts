@@ -29,7 +29,7 @@ export type {
 // Form-specific hooks
 export { useCandidateApplication } from './forms/useCandidateApplication';
 export { useCandidateLogin } from './forms/useCanidateLogin';
-export { useAdminLogin } from './forms/useAdminLogin';
+// Admin login lives in src/admin-auth/ (password, WhatsApp OTP, forgot password).
 export type { MockLoginResponse } from '@/types/candidate';
 export type { AdminLoginResponse } from '@/types/admin';
 

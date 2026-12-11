@@ -24,7 +24,7 @@ import AssessmentSalaryStructure from "./pages/candidate/AssessmentSalaryStructu
 import SimplifiedSalaryStructure from "./pages/candidate/SimplifiedSalaryStructure";
 import OnboardingForm from "./onboarding/OnboardingForm";
 import AdminOnboarding from "./onboarding/AdminOnboarding";
-import AdminLogin from "./pages/admin/AdminLogin";
+import AdminLoginPage from "./admin-auth/AdminLoginPage";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminApplications from "./pages/admin/AdminApplications";
 import AdminApplicationDetail from "./pages/admin/AdminApplicationDetail";
@@ -67,7 +67,7 @@ const AppRoutes = () => {
 
 
       {/* <Route path="/admin/setup" element={<AuthSetup />} />   */}
-      <Route path="/admin/login" element={<AdminLogin />} />
+      <Route path="/admin/login" element={<AdminLoginPage />} />
       {/* <Route path="/admin/signup" element={<AdminSignup />} /> */}
       <Route path="/admin/dashboard" element={
         <ProtectedRoute>

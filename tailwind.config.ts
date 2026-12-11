@@ -138,6 +138,33 @@ export default {
 				'pulse-soft': {
 					'0%, 100%': { opacity: '1' },
 					'50%': { opacity: '0.85' }
+				},
+				// Admin login page (src/admin-auth)
+				'auth-float': {
+					'0%, 100%': { transform: 'translate3d(0, 0, 0) scale(1)' },
+					'50%': { transform: 'translate3d(24px, -20px, 0) scale(1.06)' }
+				},
+				'auth-wave': {
+					'0%, 60%, 100%': { transform: 'rotate(0deg)' },
+					'10%, 30%': { transform: 'rotate(14deg)' },
+					'20%': { transform: 'rotate(-8deg)' },
+					'40%': { transform: 'rotate(-4deg)' },
+					'50%': { transform: 'rotate(10deg)' }
+				},
+				'auth-shake': {
+					'0%, 100%': { transform: 'translateX(0)' },
+					'20%, 60%': { transform: 'translateX(-6px)' },
+					'40%, 80%': { transform: 'translateX(6px)' }
+				},
+				// Draws an SVG stroke that has pathLength="1"
+				'auth-draw': {
+					from: { strokeDashoffset: '1' },
+					to: { strokeDashoffset: '0' }
+				},
+				// Used by the shadcn InputOTP slot and the admin login code boxes
+				'caret-blink': {
+					'0%, 70%, 100%': { opacity: '1' },
+					'20%, 50%': { opacity: '0' }
 				}
 			},
 			animation: {
@@ -149,7 +176,13 @@ export default {
 				'slide-in-left': 'slide-in-left 0.5s ease-out forwards',
 				'slide-in-right': 'slide-in-right 0.5s ease-out forwards',
 				'gentle-bounce': 'gentle-bounce 2s ease-in-out infinite',
-				'pulse-soft': 'pulse-soft 2s ease-in-out infinite'
+				'pulse-soft': 'pulse-soft 2s ease-in-out infinite',
+				'auth-float': 'auth-float 16s ease-in-out infinite',
+				'auth-wave': 'auth-wave 1.8s ease-in-out 0.6s 1',
+				'auth-shake': 'auth-shake 0.4s ease-in-out',
+				'auth-draw': 'auth-draw 0.45s ease-out 0.25s both',
+				'auth-ripple': 'ping 0.9s cubic-bezier(0, 0, 0.2, 1) 0.1s 1 both',
+				'caret-blink': 'caret-blink 1.2s ease-out infinite'
 			},
 			transitionTimingFunction: {
 				'bounce-soft': 'cubic-bezier(0.34, 1.56, 0.64, 1)'
