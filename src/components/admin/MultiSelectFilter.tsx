@@ -1,9 +1,10 @@
-import React, { useId } from 'react';
+import React, { useId, useState } from 'react';
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { ChevronDown, Check } from "lucide-react";
+import { ChevronDown, Check, Search } from "lucide-react";
 
 interface Option {
   value: string;
@@ -17,6 +18,9 @@ interface MultiSelectFilterProps {
   placeholder: string;
   className?: string;
   activeColor?: string;
+  /** Show a search box above the options (useful for long lists such as interviewer names) */
+  searchable?: boolean;
+  searchPlaceholder?: string;
 }
 
 export const MultiSelectFilter: React.FC<MultiSelectFilterProps> = ({
@@ -25,9 +29,22 @@ export const MultiSelectFilter: React.FC<MultiSelectFilterProps> = ({
   onValuesChange,
   placeholder,
   className,
-  activeColor = "blue"
+  activeColor = "blue",
+  searchable = false,
+  searchPlaceholder = "Search..."
 }) => {
   const idPrefix = useId();
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const selectableOptions = options.filter(o => o.value !== 'all');
+  // Case-insensitive: every typed word must appear in the label, so "pri sharma" finds "Priya Sharma"
+  const searchWords = searchTerm.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const visibleOptions = searchable && searchWords.length > 0
+    ? selectableOptions.filter(o => {
+        const label = o.label.toLowerCase();
+        return searchWords.every(word => label.includes(word));
+      })
+    : selectableOptions;
 
   const toggleOption = (value: string) => {
     if (selectedValues.includes(value)) {
@@ -53,7 +70,8 @@ export const MultiSelectFilter: React.FC<MultiSelectFilterProps> = ({
   };
 
   return (
-    <Popover>
+    // Clear the search text whenever the dropdown closes, so it opens fresh next time
+    <Popover onOpenChange={(open) => { if (!open) setSearchTerm(''); }}>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
@@ -71,15 +89,37 @@ export const MultiSelectFilter: React.FC<MultiSelectFilterProps> = ({
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[200px] p-0" align="start">
+        {searchable && (
+          <div className="border-b p-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
+              <Input
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                placeholder={searchPlaceholder}
+                aria-label={searchPlaceholder}
+                className="h-8 pl-7 text-sm"
+              />
+            </div>
+          </div>
+        )}
         <div className="p-2 space-y-1 max-h-[300px] overflow-y-auto">
-          {options.filter(o => o.value !== 'all').map((option) => (
+          {selectableOptions.length === 0 && (
+            <p className="p-1.5 text-sm text-gray-500">No options</p>
+          )}
+          {selectableOptions.length > 0 && visibleOptions.length === 0 && (
+            <p className="p-1.5 text-sm text-gray-500">No matches for "{searchTerm.trim()}"</p>
+          )}
+          {visibleOptions.map((option, index) => (
             <div
               key={option.value}
               className="flex items-center space-x-2 p-1.5 rounded-md hover:bg-gray-100 cursor-pointer"
               onClick={() => toggleOption(option.value)}
             >
               {(() => {
-                const checkboxId = `${idPrefix}-${option.value}`;
+                // Use the index, not the value: values such as interviewer names can contain spaces,
+                // which would break the id reference in aria-labelledby
+                const checkboxId = `${idPrefix}-${index}`;
                 const labelId = `${checkboxId}-label`;
                 return (
                   <>

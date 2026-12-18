@@ -21,6 +21,8 @@ export interface AppListFilters {
   goLiveReadiness?: string | string[];
   // Exit filter: 'exited' | 'not_exited' (exited = resignation date recorded on the journey)
   exitStatus?: string | string[];
+  // Demo interviewer filter: one or more interviewer names
+  demoInterviewerName?: string | string[];
 }
 
 export interface AppListResponse {
@@ -113,5 +115,6 @@ export const DEFAULT_FILTERS: AppListFilters = {
   trainingStatus: [],
   certificationStatus: [],
   goLiveReadiness: [],
-  exitStatus: []
+  exitStatus: [],
+  demoInterviewerName: []
 };
