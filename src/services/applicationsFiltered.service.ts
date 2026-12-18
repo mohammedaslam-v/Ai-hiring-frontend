@@ -61,7 +61,8 @@ class ApplicationsFilteredService {
         'trainingStatus',
         'certificationStatus',
         'goLiveReadiness',
-        'exitStatus'
+        'exitStatus',
+        'demoInterviewerName'
       ];
 
       journeyFilters.forEach(filterName => {
@@ -159,6 +160,20 @@ class ApplicationsFilteredService {
           error: 'UNKNOWN_ERROR'
         };
       }
+    }
+  }
+
+  /**
+   * Get the demo interviewer names recorded on candidates (options for the interviewer filter)
+   */
+  async getDemoInterviewerNames(): Promise<string[]> {
+    try {
+      const response = await axiosInstance.get('/api/admin/applications/interviewer-names');
+      const responseData = response.data as { status: boolean; data?: string[] };
+      return responseData.status && Array.isArray(responseData.data) ? responseData.data : [];
+    } catch (error) {
+      console.error('Error fetching demo interviewer names:', error);
+      return [];
     }
   }
 }

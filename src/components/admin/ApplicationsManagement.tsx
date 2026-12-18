@@ -18,6 +18,7 @@ import { useApplicationTableActions } from '@/hooks/admin/useApplicationTableAct
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 import { fetchSecondRoundStatus, SecondRoundMap } from '@/services/secondRound.service';
 import { teacherJourneyService, JourneyStatusData } from '@/services/teacherJourney.service';
+import ApplicationsFilteredService from '@/services/applicationsFiltered.service';
 import {
   DEMO_STATUS_OPTIONS,
   ONBOARDING_OPTIONS,
@@ -33,6 +34,8 @@ import { MultiSelectFilter } from './MultiSelectFilter';
 
 // Type for journey progress map
 type JourneyProgressMap = Record<string, JourneyStatusData>;
+
+const applicationsFilteredService = new ApplicationsFilteredService();
 
 const ApplicationsManagement: React.FC = () => {
   const navigate = useNavigate();
@@ -63,6 +66,30 @@ const ApplicationsManagement: React.FC = () => {
 
   const [secondRoundMap, setSecondRoundMap] = useState<SecondRoundMap>({});
   const [srLoading, setSrLoading] = useState(false);
+
+  // Demo interviewer names recorded on candidates (options for the interviewer filter)
+  const [interviewerNames, setInterviewerNames] = useState<string[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    applicationsFilteredService.getDemoInterviewerNames()
+      .then(names => { if (!cancelled) setInterviewerNames(names); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const selectedInterviewers = useMemo(
+    () => (Array.isArray(filters.demoInterviewerName) ? filters.demoInterviewerName : []),
+    [filters.demoInterviewerName]
+  );
+
+  // Keep any name still selected from an earlier visit in the list, so it can be seen and unticked
+  const interviewerOptions = useMemo(() => {
+    const names = [...interviewerNames];
+    selectedInterviewers.forEach(name => {
+      if (!names.includes(name)) names.push(name);
+    });
+    return names.map(name => ({ value: name, label: name }));
+  }, [interviewerNames, selectedInterviewers]);
 
   // Journey progress state
   const [journeyProgressMap, setJourneyProgressMap] = useState<JourneyProgressMap>({});
@@ -141,7 +168,8 @@ const ApplicationsManagement: React.FC = () => {
     (Array.isArray(filters.trainingStatus) ? filters.trainingStatus.length > 0 : (filters.trainingStatus !== 'all' && filters.trainingStatus !== undefined)) ||
     (Array.isArray(filters.certificationStatus) ? filters.certificationStatus.length > 0 : (filters.certificationStatus !== 'all' && filters.certificationStatus !== undefined)) ||
     (Array.isArray(filters.goLiveReadiness) ? filters.goLiveReadiness.length > 0 : (filters.goLiveReadiness !== 'all' && filters.goLiveReadiness !== undefined)) ||
-    (Array.isArray(filters.exitStatus) ? filters.exitStatus.length > 0 : (filters.exitStatus !== 'all' && filters.exitStatus !== undefined));
+    (Array.isArray(filters.exitStatus) ? filters.exitStatus.length > 0 : (filters.exitStatus !== 'all' && filters.exitStatus !== undefined)) ||
+    selectedInterviewers.length > 0;
 
   // Use applications directly from hook (now server-side filtered)
   const filteredApplications = applications;
@@ -611,6 +639,17 @@ const ApplicationsManagement: React.FC = () => {
                 placeholder="Exit Status"
                 activeColor="emerald"
               />
+
+              {/* Demo Interviewer */}
+              <MultiSelectFilter
+                options={interviewerOptions}
+                selectedValues={selectedInterviewers}
+                onValuesChange={(values) => updateJourneyFilter('demoInterviewerName', values)}
+                placeholder="Demo Interviewer"
+                activeColor="emerald"
+                searchable
+                searchPlaceholder="Search interviewer..."
+              />
             </div>
           </div>
 
@@ -762,6 +801,11 @@ const ApplicationsManagement: React.FC = () => {
                 {Array.isArray(filters.exitStatus) && filters.exitStatus.length > 0 && (
                   <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-100 text-rose-700">
                     Exit: {filters.exitStatus.length > 1 ? `${filters.exitStatus.length} selected` : (filters.exitStatus[0] === 'exited' ? 'Exited' : 'Not Exited')}
+                  </span>
+                )}
+                {selectedInterviewers.length > 0 && (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-100 text-sky-700">
+                    Interviewer: {selectedInterviewers.length > 1 ? `${selectedInterviewers.length} selected` : selectedInterviewers[0]}
                   </span>
                 )}
                 {Array.isArray(filters.directDemo) && filters.directDemo.length > 0 && (

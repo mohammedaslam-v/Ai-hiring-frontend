@@ -46,7 +46,8 @@ export const exportApplicationsToCSV = async (filters: AppListFilters): Promise<
       'trainingStatus',
       'certificationStatus',
       'goLiveReadiness',
-      'exitStatus'
+      'exitStatus',
+      'demoInterviewerName'
     ] as const;
 
     journeyFilters.forEach(filterName => {
@@ -171,7 +172,8 @@ export const exportApplicationsToExcel = async (filters: AppListFilters): Promis
       'trainingStatus',
       'certificationStatus',
       'goLiveReadiness',
-      'exitStatus'
+      'exitStatus',
+      'demoInterviewerName'
     ] as const;
 
     journeyFilters.forEach(filterName => {
