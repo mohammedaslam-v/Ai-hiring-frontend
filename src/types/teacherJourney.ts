@@ -91,6 +91,11 @@ export interface TeacherJourney {
   exitHrNotes?: string | null;
   exitManagementNotes?: string | null;
 
+  // Exit Interview (its own step, recorded after the Exit Form)
+  exitInterviewDate?: string | null;
+  exitInterviewerName?: string | null;
+  exitInterviewFeedback?: string | null;
+
   createdAt: string;
   updatedAt: string;
 }
@@ -279,6 +284,11 @@ export interface UpdateTeacherJourneyData {
   exitRehire?: YesNo | null;
   exitHrNotes?: string | null;
   exitManagementNotes?: string | null;
+
+  // Exit Interview
+  exitInterviewDate?: string | null;
+  exitInterviewerName?: string | null;
+  exitInterviewFeedback?: string | null;
 }
 
 // Constants for dropdown options
@@ -444,6 +454,15 @@ export const EXIT_PERFORMANCE_OPTIONS = [
 export const EXIT_YES_NO_OPTIONS = [
   { value: 'YES', label: 'Yes' },
   { value: 'NO', label: 'No' }
+];
+
+// Exit Interview — people who conduct exit interviews. The name itself is what
+// gets stored, so add a new interviewer here; renaming one leaves older records
+// showing the old name.
+export const EXIT_INTERVIEWER_OPTIONS = [
+  { value: 'Sabreena', label: 'Sabreena' },
+  { value: 'Monika', label: 'Monika' },
+  { value: 'Lezniak', label: 'Lezniak' }
 ];
 
 export const CERTIFICATION_TRAINING_COUNT_OPTIONS = [
