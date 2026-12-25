@@ -384,6 +384,24 @@ const exitSectionValidation = Yup.object().shape({
     .max(2000, 'Notes cannot exceed 2000 characters'),
 });
 
+// Exit Interview Section Validation Schema
+// Date, interviewer and feedback are all required to save the section.
+// Feedback is trimmed first so a few spaces cannot pass as feedback.
+const exitInterviewSectionValidation = Yup.object().shape({
+  exitInterviewDate: Yup.string()
+    .nullable()
+    .required('Exit interview date is required'),
+
+  exitInterviewerName: Yup.string()
+    .nullable()
+    .required('Interviewer is required'),
+
+  exitInterviewFeedback: Yup.string()
+    .trim()
+    .required('Feedback is required')
+    .max(2000, 'Feedback cannot exceed 2000 characters'),
+});
+
 // Combined validation schema for all sections
 export const teacherJourneyValidation = {
   demo: demoSectionValidation,
@@ -397,11 +415,12 @@ export const teacherJourneyValidation = {
   paidGoLive: paidGoLiveSectionValidation,
   crossTraining: crossTrainingSectionValidation,
   exit: exitSectionValidation,
+  exitInterview: exitInterviewSectionValidation,
 };
 
 // Helper function to validate a specific section
 export const validateTeacherJourneySection = async (
-  section: 'demo' | 'induction' | 'training' | 'certification' | 'goLive' | 'readyForPaidClass' | 'paidTraining' | 'paidCertification' | 'paidGoLive' | 'crossTraining' | 'exit',
+  section: 'demo' | 'induction' | 'training' | 'certification' | 'goLive' | 'readyForPaidClass' | 'paidTraining' | 'paidCertification' | 'paidGoLive' | 'crossTraining' | 'exit' | 'exitInterview',
   data: Record<string, unknown>
 ): Promise<{ isValid: boolean; errors: Record<string, string> }> => {
   try {

@@ -31,7 +31,8 @@ import {
   Download,
   FileText,
   ClipboardCheck,
-  LogOut
+  LogOut,
+  MessagesSquare
 } from "lucide-react";
 import { teacherJourneyService, MockAssessment } from '@/services/teacherJourney.service';
 import {
@@ -65,6 +66,7 @@ import {
   EXIT_TSM_LEAD_OPTIONS,
   EXIT_PERFORMANCE_OPTIONS,
   EXIT_YES_NO_OPTIONS,
+  EXIT_INTERVIEWER_OPTIONS,
   SUBJECT_OPTIONS_FOR_UPDATE
 } from '@/types/teacherJourney';
 import { toast } from 'react-toastify';
@@ -94,7 +96,7 @@ import ScorecardGraderDialog from './ScorecardGraderDialog';
 // ============================================
 // TYPES
 // ============================================
-type TabKey = 'aiRound' | 'demo' | 'induction' | 'training' | 'certification' | 'goLive' | 'readyForPaidClass' | 'paidTraining' | 'paidCertification' | 'paidGoLive' | 'crossTraining' | 'exit';
+type TabKey = 'aiRound' | 'demo' | 'induction' | 'training' | 'certification' | 'goLive' | 'readyForPaidClass' | 'paidTraining' | 'paidCertification' | 'paidGoLive' | 'crossTraining' | 'exit' | 'exitInterview';
 
 interface TeacherJourneySectionProps {
   applicationId: string;
@@ -127,7 +129,14 @@ const TABS: { key: TabKey; label: string; icon: React.ElementType; gradient: str
   { key: 'paidGoLive', label: 'Paid Go Live', icon: Rocket, gradient: 'from-teal-500 to-cyan-500', owner: 'TSM' },
   { key: 'crossTraining', label: 'Cross Training', icon: GraduationCap, gradient: 'from-[#1E62F2] to-[hsl(216,88%,64%)]', owner: 'TSM' },
   { key: 'exit', label: 'Exit', icon: LogOut, gradient: 'from-slate-500 to-slate-700', owner: 'HR' },
+  { key: 'exitInterview', label: 'Exit Interview', icon: MessagesSquare, gradient: 'from-slate-500 to-slate-700', owner: 'HR' },
 ];
+
+// Stage tracker rows. Row 1 is the demo journey and the last row is offboarding;
+// every other stage sits in the row between them. The offboarding steps get a row
+// of their own because the middle row has no room left for another stage.
+const DEMO_ROW_TABS: TabKey[] = ['aiRound', 'demo', 'induction', 'training', 'certification', 'goLive'];
+const OFFBOARDING_ROW_TABS: TabKey[] = ['exit', 'exitInterview'];
 
 // ============================================
 // STATUS BADGE HELPER
@@ -729,6 +738,12 @@ const TeacherJourneySection: React.FC<TeacherJourneySectionProps> = ({
           exitHrNotes: data.exitHrNotes,
           exitManagementNotes: data.exitManagementNotes,
         };
+      case 'exitInterview':
+        return {
+          exitInterviewDate: data.exitInterviewDate,
+          exitInterviewerName: data.exitInterviewerName,
+          exitInterviewFeedback: data.exitInterviewFeedback,
+        };
       default:
         return {};
     }
@@ -755,6 +770,8 @@ const TeacherJourneySection: React.FC<TeacherJourneySectionProps> = ({
       }
       // The exit form is recorded once the resignation date is captured
       case 'exit': return !!journey?.exitResignationDate;
+      // The exit interview is recorded once its date is captured
+      case 'exitInterview': return !!journey?.exitInterviewDate;
       default: return false;
     }
   };
@@ -850,6 +867,13 @@ const TeacherJourneySection: React.FC<TeacherJourneySectionProps> = ({
   // ============================================
   const currentTab = visibleTabs.find(t => t.key === activeTab) || TABS.find(t => t.key === activeTab)!;
 
+  // Stage tracker rows below the demo row. The middle row is always rendered, even
+  // when a rejected candidate has no stages left in it; the offboarding row is
+  // rendered only when it has stages to show.
+  const middleRowTabs = visibleTabs.filter(t => !DEMO_ROW_TABS.includes(t.key) && !OFFBOARDING_ROW_TABS.includes(t.key));
+  const offboardingRowTabs = visibleTabs.filter(t => OFFBOARDING_ROW_TABS.includes(t.key));
+  const lowerTabRows = offboardingRowTabs.length > 0 ? [middleRowTabs, offboardingRowTabs] : [middleRowTabs];
+
   return (
     <div className="h-full flex flex-col">
       {/* ============================================
@@ -868,7 +892,7 @@ const TeacherJourneySection: React.FC<TeacherJourneySectionProps> = ({
         <div className="flex flex-col gap-4">
           {/* Row 1 */}
           <div className="flex items-center justify-center gap-2 overflow-x-auto">
-            {visibleTabs.filter(t => ['aiRound', 'demo', 'induction', 'training', 'certification', 'goLive'].includes(t.key)).map((tab, i, arr) => {
+            {visibleTabs.filter(t => DEMO_ROW_TABS.includes(t.key)).map((tab, i, arr) => {
               const isActive = activeTab === tab.key;
               const isDone = getTabStatus(tab.key);
               const TabIcon = tab.icon;
@@ -948,89 +972,91 @@ const TeacherJourneySection: React.FC<TeacherJourneySectionProps> = ({
             })}
           </div>
 
-          {/* Row 2 */}
-          <div className="flex items-center justify-center gap-2 overflow-x-auto">
-            {visibleTabs.filter(t => !['aiRound', 'demo', 'induction', 'training', 'certification', 'goLive'].includes(t.key)).map((tab, i, arr) => {
-              const isActive = activeTab === tab.key;
-              const isDone = getTabStatus(tab.key);
-              const TabIcon = tab.icon;
+          {/* Rows 2 and 3 — the paid journey with cross training, then offboarding */}
+          {lowerTabRows.map((rowTabs, rowIndex) => (
+            <div key={rowIndex} className="flex items-center justify-center gap-2 overflow-x-auto">
+              {rowTabs.map((tab, i, arr) => {
+                const isActive = activeTab === tab.key;
+                const isDone = getTabStatus(tab.key);
+                const TabIcon = tab.icon;
 
-              const isPreviousDone = getTabStatus(visibleTabs[visibleTabs.findIndex(vt => vt.key === tab.key) - 1]?.key);
-              // Cross Training and Exit are never gated by the previous stage —
-              // an educator can cross-train or resign at any point in the journey.
-              const isLocked = tab.key === 'crossTraining' || tab.key === 'exit' ? false : !isPreviousDone;
-              const isDisabled = editMode && !isActive;
+                const isPreviousDone = getTabStatus(visibleTabs[visibleTabs.findIndex(vt => vt.key === tab.key) - 1]?.key);
+                // Cross Training, Exit and Exit Interview are never gated by the previous
+                // stage — an educator can cross-train or resign at any point in the journey.
+                const isLocked = tab.key === 'crossTraining' || tab.key === 'exit' || tab.key === 'exitInterview' ? false : !isPreviousDone;
+                const isDisabled = editMode && !isActive;
 
-              return (
-                <div key={tab.key} className="flex items-center">
-                  <button
-                    onClick={() => {
-                      if (isDisabled) return;
-                      setActiveTab(tab.key);
-                      setEditMode(false);
-                      setEditData({});
-                    }}
-                    disabled={isDisabled}
-                    className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-all whitespace-nowrap ${isDisabled
-                      ? 'bg-slate-100 text-slate-400 cursor-not-allowed opacity-60'
-                      : isActive
-                        ? editMode
-                          ? 'bg-[#1E62F2]/10 text-[#1E62F2] ring-2 ring-[#1E62F2]/20'
-                          : 'bg-teal-50 text-teal-700 ring-2 ring-teal-200'
-                        : isLocked
-                          ? 'bg-slate-50 text-slate-400 cursor-default opacity-70'
-                          : isDone
-                            ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                            : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
-                      }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <div className={`w-7 h-7 rounded-full flex items-center justify-center ${isDisabled
-                        ? 'bg-slate-200 text-slate-400'
+                return (
+                  <div key={tab.key} className="flex items-center">
+                    <button
+                      onClick={() => {
+                        if (isDisabled) return;
+                        setActiveTab(tab.key);
+                        setEditMode(false);
+                        setEditData({});
+                      }}
+                      disabled={isDisabled}
+                      className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-all whitespace-nowrap ${isDisabled
+                        ? 'bg-slate-100 text-slate-400 cursor-not-allowed opacity-60'
                         : isActive
                           ? editMode
-                            ? 'bg-[#1E62F2] text-white'
-                            : `bg-gradient-to-br ${tab.gradient} text-white`
+                            ? 'bg-[#1E62F2]/10 text-[#1E62F2] ring-2 ring-[#1E62F2]/20'
+                            : 'bg-teal-50 text-teal-700 ring-2 ring-teal-200'
                           : isLocked
-                            ? 'bg-slate-200 text-slate-400'
+                            ? 'bg-slate-50 text-slate-400 cursor-default opacity-70'
                             : isDone
-                              ? 'bg-emerald-500 text-white'
-                              : 'bg-slate-200 text-slate-500'
-                        }`}>
-                        {isDisabled ? (
-                          <Lock className="h-3.5 w-3.5" />
-                        ) : isLocked ? (
-                          <Lock className="h-3.5 w-3.5" />
-                        ) : isDone && !isActive ? (
-                          <CheckCircle2 className="h-4 w-4" />
-                        ) : (
-                          <TabIcon className="h-4 w-4" />
-                        )}
+                              ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                              : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                        }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <div className={`w-7 h-7 rounded-full flex items-center justify-center ${isDisabled
+                          ? 'bg-slate-200 text-slate-400'
+                          : isActive
+                            ? editMode
+                              ? 'bg-[#1E62F2] text-white'
+                              : `bg-gradient-to-br ${tab.gradient} text-white`
+                            : isLocked
+                              ? 'bg-slate-200 text-slate-400'
+                              : isDone
+                                ? 'bg-emerald-500 text-white'
+                                : 'bg-slate-200 text-slate-500'
+                          }`}>
+                          {isDisabled ? (
+                            <Lock className="h-3.5 w-3.5" />
+                          ) : isLocked ? (
+                            <Lock className="h-3.5 w-3.5" />
+                          ) : isDone && !isActive ? (
+                            <CheckCircle2 className="h-4 w-4" />
+                          ) : (
+                            <TabIcon className="h-4 w-4" />
+                          )}
+                        </div>
+                        <span className="text-sm font-medium">{tab.label}</span>
                       </div>
-                      <span className="text-sm font-medium">{tab.label}</span>
-                    </div>
-                    {tab.owner && (
-                      <span className={`text-[10px] font-normal ${isDisabled
-                        ? 'text-slate-400'
-                        : isActive
-                          ? editMode
-                            ? 'text-[#1E62F2]/70'
-                            : 'text-teal-600/70'
-                          : isDone
-                            ? 'text-emerald-600/70'
-                            : 'text-slate-500/70'
-                        }`}>
-                        {tab.owner}
-                      </span>
+                      {tab.owner && (
+                        <span className={`text-[10px] font-normal ${isDisabled
+                          ? 'text-slate-400'
+                          : isActive
+                            ? editMode
+                              ? 'text-[#1E62F2]/70'
+                              : 'text-teal-600/70'
+                            : isDone
+                              ? 'text-emerald-600/70'
+                              : 'text-slate-500/70'
+                          }`}>
+                          {tab.owner}
+                        </span>
+                      )}
+                    </button>
+                    {i < arr.length - 1 && (
+                      <div className={`hidden sm:block w-8 h-0.5 rounded ${editMode ? 'bg-[#1E62F2]/20' : getTabStatus(arr[i + 1].key) || isDone ? 'bg-emerald-300' : 'bg-slate-200'}`} />
                     )}
-                  </button>
-                  {i < arr.length - 1 && (
-                    <div className={`hidden sm:block w-8 h-0.5 rounded ${editMode ? 'bg-[#1E62F2]/20' : getTabStatus(arr[i + 1].key) || isDone ? 'bg-emerald-300' : 'bg-slate-200'}`} />
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
         </div>
       </div>
 
@@ -1078,9 +1104,9 @@ const TeacherJourneySection: React.FC<TeacherJourneySectionProps> = ({
               ) : !editMode ? (
                 (() => {
                   const currentTabIndex = visibleTabs.findIndex(t => t.key === activeTab);
-                  // Demo, Cross Training and Exit sections are always editable —
-                  // an educator can resign at any point in the journey.
-                  const isLocked = currentTabIndex > 0 && activeTab !== 'demo' && activeTab !== 'crossTraining' && activeTab !== 'exit' && !getTabStatus(visibleTabs[currentTabIndex - 1].key);
+                  // Demo, Cross Training, Exit and Exit Interview sections are always
+                  // editable — an educator can resign at any point in the journey.
+                  const isLocked = currentTabIndex > 0 && activeTab !== 'demo' && activeTab !== 'crossTraining' && activeTab !== 'exit' && activeTab !== 'exitInterview' && !getTabStatus(visibleTabs[currentTabIndex - 1].key);
                   const prevStageLabel = currentTabIndex > 0 ? visibleTabs[currentTabIndex - 1].label : '';
 
                   return (
@@ -1180,6 +1206,9 @@ const TeacherJourneySection: React.FC<TeacherJourneySectionProps> = ({
               )}
               {activeTab === 'exit' && journey && !isRejected && (
                 <ExitSectionImpl journey={journey} editMode={editMode} editData={editData} setEditData={setEditData} fieldErrors={fieldErrors} />
+              )}
+              {activeTab === 'exitInterview' && journey && !isRejected && (
+                <ExitInterviewSectionImpl journey={journey} editMode={editMode} editData={editData} setEditData={setEditData} fieldErrors={fieldErrors} />
               )}
             </div>
 
@@ -3649,6 +3678,70 @@ const ExitSectionImpl: React.FC<SectionProps> = ({ journey, editMode, editData, 
             onChange={(e) => setEditData(prev => ({ ...prev, exitManagementNotes: e.target.value }))}
           />
         ) : <ExitValue value={journey.exitManagementNotes} />}
+      </ExitField>
+    </div>
+  );
+};
+
+// ============================================
+// EXIT INTERVIEW SECTION
+// Its own step after Exit: when the exit interview took place, who conducted
+// it and the feedback from it. Reuses the Exit field wrappers so the two
+// offboarding steps look alike.
+// ============================================
+const ExitInterviewSectionImpl: React.FC<SectionProps> = ({ journey, editMode, editData, setEditData, fieldErrors = {} }) => {
+  const data = editMode ? editData : journey;
+
+  const inputClass = (error?: string) =>
+    `mt-1 bg-white ${error ? 'border-[hsl(0,84%,60%)]' : 'border-[#1E62F2]'} focus:ring-[#1E62F2]`;
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        {/* Interview date */}
+        <ExitField label="Interview Date" editMode={editMode} error={fieldErrors.exitInterviewDate}>
+          {editMode ? (
+            <Input
+              type="date"
+              value={data.exitInterviewDate?.split('T')[0] || ''}
+              className={inputClass(fieldErrors.exitInterviewDate)}
+              onChange={(e) => setEditData(prev => ({ ...prev, exitInterviewDate: e.target.value }))}
+            />
+          ) : (
+            <ExitValue value={journey.exitInterviewDate ? new Date(journey.exitInterviewDate).toLocaleDateString() : null} />
+          )}
+        </ExitField>
+
+        {/* Interviewer */}
+        <ExitField label="Interviewer" editMode={editMode} error={fieldErrors.exitInterviewerName}>
+          {editMode ? (
+            <Select
+              value={data.exitInterviewerName || ''}
+              onValueChange={(v) => setEditData(prev => ({ ...prev, exitInterviewerName: v }))}
+            >
+              <SelectTrigger className={inputClass(fieldErrors.exitInterviewerName)}>
+                <SelectValue placeholder="Select interviewer" />
+              </SelectTrigger>
+              <SelectContent>
+                {EXIT_INTERVIEWER_OPTIONS.map(option => (
+                  <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : <ExitValue value={journey.exitInterviewerName} />}
+        </ExitField>
+      </div>
+
+      {/* Feedback */}
+      <ExitField label="Feedback" editMode={editMode} error={fieldErrors.exitInterviewFeedback}>
+        {editMode ? (
+          <Textarea
+            rows={4}
+            value={data.exitInterviewFeedback || ''}
+            className={inputClass(fieldErrors.exitInterviewFeedback)}
+            onChange={(e) => setEditData(prev => ({ ...prev, exitInterviewFeedback: e.target.value }))}
+          />
+        ) : <ExitValue value={journey.exitInterviewFeedback} />}
       </ExitField>
     </div>
   );
